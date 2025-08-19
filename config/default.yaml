@@ -1,0 +1,79 @@
+system:
+  device: 'auto'  # Use 'cuda', 'cpu', or 'auto'
+  precision: 'fp16'  # fp32, fp16
+  num_workers: 4  # Number of workers for data loading
+  batch_size: 16  # Default batch size
+  seed: 42  # Random seed for reproducibility
+
+paths:
+  data_dir: './data'
+  output_dir: './outputs'
+  weights_dir: './weights'
+  logs_dir: './logs'
+
+bib_detector:
+  model_type: 'yolo11s'  # yolov11n, yolov11n-s (slightly larger for better localization)
+  input_size: 640  # Input resolution (increased from 416 for better detection)
+  conf_threshold: 0.25  # Confidence threshold
+  iou_threshold: 0.45  # IoU threshold for NMS
+  max_detections: 100  # Maximum number of detections per image
+  augmentation:
+    mosaic: 1.0
+    mixup: 0.15
+    hsv_h: 0.1
+    hsv_s: 0.7
+    hsv_v: 0.7
+    degrees: 25
+    translate: 0.2
+    scale: 0.2
+    shear: 8
+    fliplr: 0.5
+    perspective: 0.0001
+  training:
+    epochs: 300
+    optimizer: 'AdamW'
+    lr0: 0.001
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    warmup_epochs: 3
+    cos_lr: true
+
+digit_detector:
+  model_type: 'yolo11s'  # yolov11n (nano is sufficient for digit detection)
+  input_size: 448  # Input resolution (increased from original 416)
+  conf_threshold: 0.5  # Confidence threshold
+  iou_threshold: 0.45  # IoU threshold for NMS
+  max_detections: 20  # Maximum number of detections per image
+  augmentation:
+    mosaic: 1.0
+    mixup: 0.05
+    hsv_h: 0.1
+    hsv_s: 1.5
+    hsv_v: 1.5
+    degrees: 5  # Limited rotation for digits
+    translate: 0.1
+    scale: 0.1
+    shear: 2
+    fliplr: 0.0  # No horizontal flips for digits
+    perspective: 0.0001
+  training:
+    epochs: 400
+    optimizer: 'AdamW'
+    lr0: 0.002
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    warmup_epochs: 3
+    cos_lr: true
+    class_weights:
+      1: 1.2  # Extra weight for digit '1' (commonly misidentified)
+
+two_stage_detector:
+  min_bib_size: 100  # Minimum bib area in pixels
+  bib_padding: 0.05  # Padding around bib for digit detection (proportion)
+  tracking:
+    enabled: true
+    track_thresh: 0.25
+    track_buffer: 30
+    match_thresh: 0.8
