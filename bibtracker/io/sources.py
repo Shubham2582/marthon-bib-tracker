@@ -181,7 +181,7 @@ class LiveSource:
         self,
         uri: str,
         reconnect: bool = True,
-        max_backoff: float = 30.0,
+        max_backoff: float = 5.0,  # finish-line cameras must come back fast
         loop_file: bool = False,
         open_timeout: float = 10.0,
     ) -> None:

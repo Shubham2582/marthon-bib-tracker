@@ -69,9 +69,9 @@ web/                   React UI
 |---|---|
 | Corrupt / unreadable photo | recorded with an error, batch continues |
 | Corrupt video packets | skipped (tolerates bursts); end detection by frame count |
-| Worker crash | lease expires → job re-queued (max 3 attempts); photos resume, partial video output is cleaned and redone |
+| Worker crash | lease expires → job re-queued (max 3 attempts); photos resume, partial video output is cleaned and redone (verified on PostgreSQL: worker SIGKILLed mid-batch, second worker finished it with no duplicate or missing photos) |
 | Lease stolen / lost | worker stops cooperatively; never overwrites the new owner's state |
-| Stream drop | reconnect with exponential backoff; latest-frame policy prevents lag |
+| Stream drop | reconnect with exponential backoff capped at 5 s (verified: RTSP server killed and restarted, camera live again within seconds, timing resumes); latest-frame policy prevents lag |
 | Repeated frame-processing errors | camera stops with an error state after 50 consecutive failures (visible in UI) |
 | Slow WebSocket client | bounded queue drops its oldest messages; publishers never block |
 | Missing model | stage disabled, best remaining strategy used; an explicit impossible strategy fails fast at start |
