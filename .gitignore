@@ -109,3 +109,10 @@ logs/
 # Temporary files
 *.tmp
 *.temp
+# BibTrack runtime
+var/
+inbox/
+models/*.onnx
+web/node_modules/
+web/dist/
+*.tsbuildinfo

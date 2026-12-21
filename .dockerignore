@@ -1,0 +1,11 @@
+.git
+**/__pycache__
+**/*.pyc
+web/node_modules
+web/dist
+var/
+inbox/
+tests/
+weights/
+*.log
+.venv
