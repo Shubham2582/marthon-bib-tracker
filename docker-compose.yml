@@ -1,0 +1,39 @@
+# Single node (default):     docker compose up -d
+# Scale-out with PostgreSQL: docker compose --profile scale up -d --scale worker=3
+services:
+  bibtrack:
+    build: .
+    image: bibtrack:latest
+    ports: ["8000:8000"]
+    volumes:
+      - data:/data
+      - ./inbox:/data/inbox          # drop photo folders / videos here
+    environment:
+      BIBTRACK_WORKER_CONCURRENCY: "2"
+      # BIBTRACK_API_KEY: "change-me"            # require X-API-Key for all API calls
+      # BIBTRACK_DATABASE_URL: postgresql+psycopg://bibtrack:bibtrack@db/bibtrack
+    restart: unless-stopped
+    # For USB webcams:  devices: ["/dev/video0:/dev/video0"]
+
+  # ---- optional scale-out profile ---------------------------------------
+  db:
+    profiles: ["scale"]
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: bibtrack, POSTGRES_PASSWORD: bibtrack, POSTGRES_DB: bibtrack }
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U bibtrack"], interval: 5s, retries: 10 }
+    restart: unless-stopped
+
+  worker:
+    profiles: ["scale"]
+    image: bibtrack:latest
+    command: ["bibtrack", "worker", "--concurrency", "2"]
+    volumes: [data:/data, ./inbox:/data/inbox]
+    environment:
+      BIBTRACK_DATABASE_URL: postgresql+psycopg://bibtrack:bibtrack@db/bibtrack
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
+
+volumes:
+  data:
+  pg:

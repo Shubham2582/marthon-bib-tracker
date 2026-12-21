@@ -1,0 +1,83 @@
+# BibTrack recognition pipeline defaults.
+# Every key is optional; events, cameras and jobs can override any subset
+# (deep-merged). Values are validated at startup and at the API.
+#
+# models:      ONNX/PT files in BIBTRACK_MODELS_DIR. Missing optional models
+#              simply disable that stage; the best strategy is chosen
+#              automatically (bib_model > person_text > text).
+# detection:   region proposal (persons, bibs, torso window, text fallback)
+# recognition: OCR engines ("ocr" = PP-OCR, "digits" = your YOLO digit model)
+# bib:         what a valid bib looks like for the event (regex, lengths,
+#              letters allowed, start-list matching)
+# tracking:    ByteTrack association / expiry (seconds, FPS independent)
+# voting:      evidence needed before a runner's bib is "confirmed"
+# timing:      crossing mode: line | first_seen | best_view | last_seen;
+#              dedupe window; laps
+# output:      bib-folder organisation and snapshots
+models:
+  bib_detector: bib_detector.onnx
+  digit_detector: digit_detector.onnx
+  person_detector: person_detector.onnx
+  providers:
+  - CUDAExecutionProvider
+  - CPUExecutionProvider
+  intra_op_threads: 0
+detection:
+  strategy: auto
+  bib_conf: 0.3
+  bib_iou: 0.5
+  bib_input_size: 640
+  person_conf: 0.35
+  person_iou: 0.5
+  person_input_size: 640
+  min_person_height: 60
+  min_bib_height: 12
+  bib_padding: 0.08
+  torso_top: 0.15
+  torso_bottom: 0.75
+  full_frame_text_fallback: true
+  max_text_regions: 40
+recognition:
+  engines:
+  - ocr
+  - digits
+  min_ocr_score: 0.55
+  digit_conf: 0.4
+  digit_input_size: 320
+  upscale_min_height: 64
+  enhance_retry: true
+  max_reads_per_frame: 64
+bib:
+  pattern: ^[A-Z]{0,2}-?\d{1,6}[A-Z]?$
+  min_length: 1
+  max_length: 8
+  allow_letters: true
+  require_digit_majority: true
+  strip_leading_zeros: false
+  start_list_only: false
+  start_list_max_distance: 1.0
+tracking:
+  high_thresh: 0.5
+  low_thresh: 0.1
+  new_track_thresh: 0.55
+  match_iou: 0.25
+  max_age_seconds: 1.5
+  min_hits: 2
+voting:
+  min_votes: 2
+  min_weight: 0.9
+  min_margin: 0.6
+  single_read_confirm_score: 0.97
+  max_reads_per_track: 200
+timing:
+  crossing_mode: line
+  dedupe_seconds: 30.0
+  min_lap_seconds: null
+output:
+  organize: hardlink
+  save_crops: true
+  save_annotated: false
+  unknown_folder: _unidentified
+  jpeg_quality: 90
+  video_sample_fps: 8.0
+  video_snapshot_per_bib: 3
